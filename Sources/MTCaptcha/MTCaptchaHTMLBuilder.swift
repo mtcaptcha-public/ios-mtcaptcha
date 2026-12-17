@@ -1,8 +1,8 @@
 import Foundation
 
 enum MTCaptchaHTMLBuilder {
-    static func makeHTML(configuration: MTCaptchaConfiguration) -> String {
-        let configBody = MTCaptchaPropRegistry.resolvedClientConfig(for: configuration)
+    static func makeHTML(configuration: MTCaptchaConfiguration) throws -> String {
+        let configBody = try MTCaptchaPropRegistry.resolvedClientConfig(for: configuration)
             .map { key, value in "\"\(escapeJS(key))\": \(serialize(value))" }
             .joined(separator: ",\n              ")
 
@@ -59,11 +59,17 @@ enum MTCaptchaHTMLBuilder {
               var service = document.createElement("script");
               service.async = true;
               service.src = "https://service.mtcaptcha.com/mtcv1/client/mtcaptcha.min.js";
+              service.onerror = function () {
+                send("scriptError", { statusCode: -100, statusDesc: "primary", isVerified: false });
+              };
               (document.getElementsByTagName("head")[0] || document.getElementsByTagName("body")[0]).appendChild(service);
 
               var service2 = document.createElement("script");
               service2.async = true;
               service2.src = "https://service2.mtcaptcha.com/mtcv1/client/mtcaptcha2.min.js";
+              service2.onerror = function () {
+                send("scriptError", { statusCode: -100, statusDesc: "backup", isVerified: false });
+              };
               (document.getElementsByTagName("head")[0] || document.getElementsByTagName("body")[0]).appendChild(service2);
             })();
           </script>
@@ -104,6 +110,9 @@ enum MTCaptchaHTMLBuilder {
             .replacingOccurrences(of: "\"", with: "\\\"")
             .replacingOccurrences(of: "\n", with: "\\n")
             .replacingOccurrences(of: "\r", with: "\\r")
+            .replacingOccurrences(of: "<", with: "\\u003c")
+            .replacingOccurrences(of: ">", with: "\\u003e")
+            .replacingOccurrences(of: "&", with: "\\u0026")
     }
 
     private static func escapeHTML(_ value: String) -> String {

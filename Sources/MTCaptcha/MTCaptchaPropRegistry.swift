@@ -122,6 +122,9 @@ public struct MTCaptchaClientConfigProp {
     }
 
     /// Optional JSON object string prop (`customStyle`, etc.).
+    ///
+    /// Values are parsed and re-serialized. Invalid JSON or trailing script is rejected by
+    /// `MTCaptchaPropRegistry.resolvedClientConfig(for:)`.
     public static func json(
         _ name: String,
         configKey: String,
@@ -141,6 +144,7 @@ public struct MTCaptchaClientConfigProp {
                   !raw.isEmpty else {
                 return nil
             }
+            // Placeholder — sanitized in `resolvedClientConfig(for:)`.
             return .json(raw)
         }
     }
@@ -307,15 +311,26 @@ public enum MTCaptchaPropRegistry {
     ]
 
     /// Builds JS config entries for the given configuration from the registry.
+    ///
+    /// JSON string props are parsed and re-serialized. Throws if any JSON value is invalid.
     public static func resolvedClientConfig(
         for configuration: MTCaptchaConfiguration
-    ) -> [(key: String, value: MTCaptchaConfigValue)] {
+    ) throws -> [(key: String, value: MTCaptchaConfigValue)] {
         var entries: [(String, MTCaptchaConfigValue)] = [
             (siteKeyConfigKey, .string(configuration.siteKey))
         ]
 
         for prop in clientConfigProps {
-            if let value = prop.resolve(configuration) {
+            guard let value = prop.resolve(configuration) else { continue }
+            switch value {
+            case .json(let raw):
+                do {
+                    let sanitized = try MTCaptchaJSON.sanitizedObjectOrArrayLiteral(raw)
+                    entries.append((prop.configKey, .json(sanitized)))
+                } catch {
+                    throw MTCaptchaConfigurationError.invalidJSON("\(prop.name): \(error.localizedDescription)")
+                }
+            default:
                 entries.append((prop.configKey, value))
             }
         }

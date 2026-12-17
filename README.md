@@ -130,6 +130,8 @@ NSLayoutConstraint.activate([
 widget.didMove(toParent: self)
 ```
 
+`MTCaptchaView` (SwiftUI) already calls `destroy()` in `dismantleUIViewController`. For UIKit, call `captcha.destroy()` in the host controller’s `deinit` or when the screen is dismissed.
+
 ## Configuration
 
 Props are defined once in `MTCaptchaPropRegistry` and written into the JS `mtcaptchaConfig` automatically.
@@ -165,7 +167,7 @@ Callbacks are registered in `MTCaptchaPropRegistry.callbackBindings`.
 | `getVerifiedToken()` | — | Returns the current token, or `nil`. |
 | `getStatus()` | — | Returns the latest captcha state. |
 | `reset()` | — | Reloads the widget. |
-| `destroy()` | — | Tears down the WebView. |
+| `destroy()` | — | Tears down the WebView and network monitor. Always call this when the screen goes away. |
 
 ## Server verification
 

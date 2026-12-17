@@ -50,7 +50,10 @@ public struct MTCaptchaView: UIViewControllerRepresentable {
         context.coordinator.captcha?.onError = onError
     }
 
-    public static func dismantleUIViewController(_ uiViewController: MTCaptchaWidgetViewController, coordinator: Coordinator) {
+    public static func dismantleUIViewController(
+        _ uiViewController: MTCaptchaWidgetViewController,
+        coordinator: Coordinator
+    ) {
         coordinator.captcha?.destroy()
         coordinator.captcha = nil
     }
